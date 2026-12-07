@@ -24,3 +24,30 @@ export async function loadUsersWithPosts() {
     list.innerHTML = `<li class="text-red-600">Could not load users. ${error.message}</li>`
   }
 }
+
+// 9. Same idea with Promise.allSettled and a broken posts URL on purpose
+export async function loadUsersSettled() {
+  const list = document.querySelector("#users-settled")
+  const message = document.querySelector("#settled-message")
+  list.innerHTML = "<li>Loading...</li>"
+
+  const [usersResult, postsResult] = await Promise.allSettled([
+    getJSON(USERS_URL),
+    getJSON("https://jsonplaceholder.typicode.com/postsss"),
+  ])
+
+  if (postsResult.status === "rejected") {
+    message.textContent = `Posts could not be loaded (${postsResult.reason.message}), so post counts are missing.`
+  }
+
+  if (usersResult.status === "fulfilled") {
+    // Show "?" instead of 0 so a failed request doesn't look like "no posts"
+    const countPosts = (id) =>
+      postsResult.status === "fulfilled"
+        ? postsResult.value.filter((post) => post.userId === id).length
+        : "?"
+    list.innerHTML = usersResult.value.map(({ id, name }) => userRow(name, countPosts(id))).join("")
+  } else {
+    list.innerHTML = `<li class="text-red-600">Users could not be loaded.</li>`
+  }
+}
